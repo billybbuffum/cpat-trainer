@@ -1,0 +1,5 @@
+version: 1
+bundleID: com.billy.cpattrainer
+product: CPATTrainer
+infoPath: Config/Info.plist
+iconPath: Assets/Icon.png

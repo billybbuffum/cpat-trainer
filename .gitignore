@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+/xtool/
+/out/
+/profiles/
+/signed/
+/unsigned/
+/site/
+*.ipa
+*.mobileprovision
+*.p12
+*.p8
+asc.json
+__pycache__/
