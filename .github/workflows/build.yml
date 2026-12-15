@@ -26,7 +26,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -68,7 +68,7 @@ jobs:
     outputs:
       signed: ${{ steps.secrets.outputs.ok }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -181,9 +181,7 @@ jobs:
     permissions:
       contents: write   # pushes the gh-pages branch
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v4
         with:
@@ -196,12 +194,13 @@ jobs:
           repo="${GITHUB_REPOSITORY#*/}"
           scripts/install-page.sh "https://${{ github.repository_owner }}.github.io/$repo" signed/CPATTrainer.ipa site
 
-      - uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
-          publish_dir: site
-          # One commit, replaced each build: the branch never piles up
-          # old IPAs.
-          force_orphan: true
-          commit_message: "CPATTrainer build ${{ github.run_number }} (${{ github.sha }})"
+      - name: Publish the site as a single commit
+        # Use the checkout's Git object format (SHA-256 on this repo).
+        # Only the generated site goes into the parentless gh-pages commit.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --force site
+          tree=$(git write-tree --prefix=site/)
+          commit=$(git commit-tree "$tree" -m "CPAT Trainer build $GITHUB_RUN_NUMBER ($GITHUB_SHA)")
+          git push --force origin "$commit:refs/heads/gh-pages"
