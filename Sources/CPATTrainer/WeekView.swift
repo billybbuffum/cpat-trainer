@@ -1,0 +1,163 @@
+import SwiftUI
+
+struct WeekView: View {
+    @EnvironmentObject private var store: StationStore
+    @State private var offset = 0
+    @State private var editing = false
+    let track: Track
+
+    var body: some View {
+        let monday = store.today.monday.adding(offset * 7)
+        let count = store.journal.completed(track, in: monday)
+        let target = store.journal.target(track, in: monday)
+        Page {
+            PageHeader(caption: track == .workout ? "Training plan" : "Meal prep", title: track.title) {
+                Button { editing = true } label: { RoundIcon(symbol: "slider.horizontal.3") }
+                    .accessibilityLabel("Adjust weekly goals")
+            }
+            HStack(spacing: 16) {
+                Sticker(name: track.name, size: 72)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(target == 0 ? "Suggestions paused" : count >= target ? "Weekly goal met!" : "Weekly goal")
+                        .font(.title3.bold())
+                    WeekMeter(track: track, count: count, target: target)
+                    Text(track == .workout ? "Every workout counts." : "Any meal counts, including your own.")
+                        .font(.subheadline).foregroundStyle(Color.quiet)
+                }
+            }
+            .panel()
+            HStack {
+                Button { offset -= 1 } label: { RoundIcon(symbol: "chevron.left") }
+                    .accessibilityLabel("Previous week")
+                Spacer()
+                Button { offset = 0 } label: {
+                    VStack(spacing: 2) {
+                        Text("\(monday.shortDate) – \(monday.adding(6).shortDate)").font(.headline.bold())
+                        Text(offset == 0 ? "This week" : "Back to this week").font(.caption.bold()).foregroundStyle(Color.engine)
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Button { offset += 1 } label: { RoundIcon(symbol: "chevron.right") }
+                    .accessibilityLabel("Next week")
+            }
+            VStack(spacing: 0) {
+                ForEach(monday.week) { day in
+                    NavigationLink { DayDetail(track: track, day: day) } label: {
+                        WeekRow(track: track, day: day)
+                    }
+                    .buttonStyle(.plain)
+                    if day != monday.adding(6) { Divider() }
+                }
+            }
+            .panel(padding: 4)
+            Text(track == .workout
+                 ? "Pick any day to swap a session, move it or log what you did. Mix harder days with rest or easy movement."
+                 : "Each recipe makes two portions. Tap any day for ingredients, prep steps or a different idea.")
+                .font(.footnote).foregroundStyle(Color.quiet)
+            if track == .workout {
+                NavigationLink { FieldGuide() } label: {
+                    Label("Explore all eight CPAT events", systemImage: "book.fill")
+                        .font(.headline).foregroundStyle(Color.engine).frame(minHeight: 44)
+                }
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $editing) { TargetEditor() }
+    }
+}
+
+private struct WeekRow: View {
+    @EnvironmentObject private var store: StationStore
+    let track: Track
+    let day: Day
+
+    var body: some View {
+        let item = store.journal.item(track, on: day)
+        let logs = store.journal.logs(track, on: day)
+        HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text(day.weekday).font(.caption.bold())
+                Text(day.number).font(.headline)
+            }
+            .frame(width: 46, height: 50)
+            .foregroundStyle(day == store.today ? Color.white : .ink)
+            .background(day == store.today ? Color.redPaint : .paper, in: RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(logs.last?.choice.title ?? item.choice?.title ?? track.openTitle)
+                    .font(.headline)
+                Group {
+                    if !logs.isEmpty {
+                        Label("\(logs.count) logged", systemImage: "checkmark.circle.fill").foregroundStyle(Color.pine)
+                    } else if item.skipped {
+                        Text("Skipped · Tap to restore")
+                    } else if !item.checked.isEmpty {
+                        Text(item.inProgress ? "In progress" : "Ready to log")
+                    } else if item.choice == nil {
+                        Text(day > store.today ? "Add a plan" : "Plan or log your own")
+                    } else if day < store.today {
+                        Text("Unlogged · Move or log")
+                    } else if let idea = item.choice?.idea {
+                        Text("\(idea.minutes) min" + (track == .meal ? " · 2 servings" : ""))
+                    } else {
+                        Text("Your plan")
+                    }
+                }
+                .font(.subheadline).foregroundStyle(Color.quiet)
+            }
+            Spacer(minLength: 0)
+            Forward()
+        }
+        .padding(11).contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct TargetEditor: View {
+    @EnvironmentObject private var store: StationStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var workouts = 3
+    @State private var meals = 5
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Stepper("Workout days · \(workouts)", value: $workouts, in: 0...7)
+                    Stepper("Meal days · \(meals)", value: $meals, in: 0...7)
+                } header: {
+                    Text("Days per week")
+                } footer: {
+                    Text("Starts this week. Each day with a log counts once, even if you change the plan. Set a goal to zero to pause new suggestions. Your edits, past plans and logs stay put.")
+                }
+                Section("About the station") {
+                    Text("Station 8 is named for the eight CPAT events. Your plans and notes are saved locally on this device.")
+                    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+                    let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
+                    Text("CPAT Trainer \(version) · Build \(build)").foregroundStyle(.secondary)
+                }
+            }
+            .sheetForm()
+            .navigationTitle("Weekly goals")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                workouts = store.journal.target(.workout, in: store.today)
+                meals = store.journal.target(.meal, in: store.today)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        var journal = store.journal
+                        journal.setTarget(workouts, for: .workout, today: store.today)
+                        journal.setTarget(meals, for: .meal, today: store.today)
+                        store.journal = journal
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}

@@ -1,6 +1,30 @@
 # CPAT Trainer
 
-An iOS 17+ SwiftUI starter app for fire academy CPAT training. The first screen shows the installed version and build number so you can verify updates on a phone.
+Station 8 is an iOS 17+ SwiftUI training journal for firefighter candidates. Spot the Dalmatian watches over the station. Tap the illustration to give Spot a pat.
+
+## Planning a week
+
+- **Station** shows the selected day and weekly progress. Use **Log** for anything you did, including a meal or workout that was never scheduled. Tap the clock to edit earlier logs. The sliders open weekly goals and show the installed version and build number.
+- **Workouts** and **Meals** start with three workout days and five meal days per Monday–Sunday week. Set either to 0–7 days. Zero pauses automatic suggestions. The first week starts on the day you open the app. Each day with at least one log counts once per category. All additional entries stay in the journal.
+- Open any day to swap a suggestion, make your own plan, skip, restore or move it. Moving onto a planned day swaps the two. Checked steps are saved as you go. Logging a substitute preserves the original plan. You can record a partial session, adjust minutes and add details like sets or weights.
+- **Goals** compares practice results with the course clock and stair duration. Push-ups and timed farmer’s holds have editable personal goals. Every check-in supports notes, editing and deletion. After two entries, a chart shows up to twelve recent results.
+
+The app stores plans, logs and check-ins together in an atomic JSON file in Application Support. No account or server is required. Deleting the app can remove its journal.
+
+## Test references
+
+[Portland Fire & Rescue](https://www.portland.gov/fire/join/frequently-asked-questions) uses CPAT for entry-level hiring. Oregon hiring processes vary, including [Clackamas Fire’s physical ability test](https://clackamasfire.com/human-resources/process-and-qualifications/). Check the current posting for testing providers and validity dates.
+
+The field guide follows [IAFF standards](https://www.iaff.org/cpat/development-administration/), the [2026 candidate event list](https://www.iaff.org/wp-content/uploads/2026/04/2026-CPAT-Waiver-Form.pdf) and [event descriptions](https://www.sa.gov/Directory/Departments/SAFD/Recruiting/Become-a-Firefighter/Candidate/CPAT). The app offers original practice ideas and meal suggestions. Only an authorized provider can certify CPAT results. See the [candidate preparation guide](https://virtual-pat.publicsafetytesting.com/storage/app/media/products/CPAT%20Candidate%20Prep%20Guide.pdf) and USDA guidance for [storing](https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely) and [reheating](https://ask.fsis.usda.gov/article/What-methods-of-reheating-food-are-safe) leftovers.
+
+## Planner checks
+
+Run the Foundation-only checks on a Mac without a simulator.
+
+```sh
+swiftc Sources/CPATTrainer/Model/*.swift Tests/PlannerChecks.swift -o /tmp/CPATPlannerChecks
+/tmp/CPATPlannerChecks
+```
 
 ## Build
 
