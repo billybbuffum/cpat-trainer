@@ -1,6 +1,6 @@
 # CPAT Trainer
 
-An iOS 17+ SwiftUI starter app. The first screen shows the installed version and build number so you can verify updates on a phone.
+An iOS 17+ SwiftUI starter app for fire academy CPAT training. The first screen shows the installed version and build number so you can verify updates on a phone.
 
 ## Build
 

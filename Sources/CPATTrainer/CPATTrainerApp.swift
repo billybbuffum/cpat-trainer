@@ -8,10 +8,12 @@ struct CPATTrainerApp: App {
     var body: some Scene {
         WindowGroup {
             VStack(spacing: 12) {
-                Image(systemName: "stopwatch.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
+                Image("Dalmatian", bundle: .module)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
+                    .accessibilityLabel("Dalmatian wearing a firefighter’s helmet")
                 Text("CPAT Trainer")
                     .font(.largeTitle.bold())
                 Text("Version \(version) · Build \(build)")

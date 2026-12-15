@@ -32,12 +32,12 @@ touch "$OUT/.nojekyll"
 resize() {
   local size="$1" out="$2"
   if command -v sips >/dev/null 2>&1; then
-    sips -z "$size" "$size" Assets/Icon.png --out "$out" >/dev/null
+    sips -z "$size" "$size" Sources/CPATTrainer/Resources/Dalmatian.png --out "$out" >/dev/null
   elif command -v convert >/dev/null 2>&1; then
-    convert Assets/Icon.png -resize "${size}x${size}" "$out"
+    convert Sources/CPATTrainer/Resources/Dalmatian.png -resize "${size}x${size}" "$out"
   else
     echo "warning: no sips or convert; using the full-size icon for $out" >&2
-    cp Assets/Icon.png "$out"
+    cp Sources/CPATTrainer/Resources/Dalmatian.png "$out"
   fi
 }
 resize 512 "$OUT/icon-512.png"

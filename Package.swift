@@ -7,5 +7,5 @@ let package = Package(
     name: "CPATTrainer",
     platforms: [.iOS(.v17)],
     products: [.library(name: "CPATTrainer", targets: ["CPATTrainer"])],
-    targets: [.target(name: "CPATTrainer")]
+    targets: [.target(name: "CPATTrainer", resources: [.copy("Resources/Dalmatian.png")])]
 )
