@@ -38,19 +38,24 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" Config/Info.plist
           xtool dev build --ipa --configuration release
 
-      - name: Verify app metadata and signature
+      - name: Verify app metadata and prepare the ad-hoc IPA
         run: |
+          set -x
           unzip -q xtool/CPATTrainer.ipa -d inspect
           app=inspect/Payload/CPATTrainer.app
           test -x "$app/CPATTrainer"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          # Without an entitlements file, xtool can emit a completely unsigned app.
+          if ! codesign --display "$app" 2>/dev/null; then
+            codesign --sign - --timestamp=none "$app"
+          fi
           codesign --verify --deep --strict "$app"
 
       - name: Collect
         run: |
           mkdir -p out
-          cp xtool/CPATTrainer.ipa out/
+          (cd inspect && zip -qry ../out/CPATTrainer.ipa Payload)
           cd out && shasum -a 256 CPATTrainer.ipa | tee SHA256SUMS
 
       - uses: actions/upload-artifact@v4
