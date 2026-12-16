@@ -81,7 +81,7 @@ struct EntryRow: View {
     let entry: Entry
     var body: some View {
         HStack(spacing: 14) {
-            Sticker(name: entry.track.name, size: 48)
+            Sticker(image: entry.track.artwork, size: 48)
             VStack(alignment: .leading, spacing: 5) {
                 Text(entry.day.date.formatted(date: .abbreviated, time: .omitted)
                      + (entry.minutes.map { " · \($0) min" } ?? "")).eyebrow(entry.track.color)

@@ -4,7 +4,7 @@ import Charts
 struct GoalsView: View {
     var body: some View {
         Page {
-            PageHeader(caption: "CPAT prep", title: "Goals") { Sticker(name: "Badge", size: 66) }
+            PageHeader(caption: "CPAT prep", title: "Goals") { Sticker(image: Artwork.badge, size: 66) }
             NavigationLink { FieldGuide() } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {

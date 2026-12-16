@@ -24,6 +24,7 @@ extension Color {
 extension Track {
     var color: Color { self == .workout ? .engine : .pine }
     var icon: String { self == .workout ? "dumbbell.fill" : "fork.knife" }
+    @MainActor var artwork: Image { self == .workout ? Artwork.workout : Artwork.meal }
     var openTitle: String { self == .workout ? "Rest day" : "Open menu" }
     var customAction: String { self == .workout ? "Log a different workout" : "Log a different meal" }
 }
@@ -74,11 +75,29 @@ struct Page<Content: View>: View {
     }
 }
 
+@MainActor
+enum Artwork {
+    static let station = load("Station", fallback: "dog.fill")
+    static let workout = load("Workout", fallback: "dumbbell.fill")
+    static let meal = load("Meal", fallback: "fork.knife")
+    static let badge = load("Badge", fallback: "shield.fill")
+
+    // SwiftPM ships these as loose PNGs. Load each file once by its exact path.
+    private static func load(_ name: String, fallback: String) -> Image {
+        guard let path = Bundle.module.path(forResource: name, ofType: "png"),
+              let image = UIImage(contentsOfFile: path) else {
+            assertionFailure("Could not load \(name).png from the app resources")
+            return Image(systemName: fallback)
+        }
+        return Image(uiImage: image).renderingMode(.original)
+    }
+}
+
 struct Sticker: View {
-    let name: String
+    let image: Image
     var size: CGFloat = 64
     var body: some View {
-        Image(name, bundle: .module).resizable().scaledToFit()
+        image.resizable().scaledToFit()
             .frame(width: size, height: size).accessibilityHidden(true)
     }
 }

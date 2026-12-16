@@ -106,7 +106,8 @@ private struct StationScene: View {
     var body: some View {
         Button { pats += 1 } label: {
             VStack(spacing: 0) {
-                Image("Station", bundle: .module).resizable().scaledToFit()
+                Artwork.station.resizable().scaledToFit()
+                    .frame(maxWidth: .infinity)
                     .overlay(alignment: .topTrailing) {
                         if pats % 4 != 0 {
                             Image(systemName: "heart.fill").font(.title)
@@ -141,7 +142,7 @@ private struct LineupCard: View {
         let duration = item.choice?.idea.map { " · \($0.minutes) min" } ?? ""
         let status = !logs.isEmpty ? " · Logged" : (item.skipped ? " · Skipped" : duration)
         HStack(spacing: 14) {
-            Sticker(name: track.name, size: 62)
+            Sticker(image: track.artwork, size: 62)
             VStack(alignment: .leading, spacing: 5) {
                 Text(track.name + status).eyebrow(track.color)
                 Text(title).font(.headline.bold()).fixedSize(horizontal: false, vertical: true)

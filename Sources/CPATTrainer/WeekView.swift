@@ -16,7 +16,7 @@ struct WeekView: View {
                     .accessibilityLabel("Adjust weekly goals")
             }
             HStack(spacing: 16) {
-                Sticker(name: track.name, size: 72)
+                Sticker(image: track.artwork, size: 72)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(target == 0 ? "Suggestions paused" : count >= target ? "Weekly goal met!" : "Weekly goal")
                         .font(.title3.bold())

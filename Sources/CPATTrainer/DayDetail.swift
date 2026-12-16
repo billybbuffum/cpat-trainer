@@ -25,7 +25,7 @@ struct DayDetail: View {
                 }
             }
             HStack(spacing: 14) {
-                Sticker(name: track.name, size: 74)
+                Sticker(image: track.artwork, size: 74)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.skipped ? "Skipped" : logs.isEmpty ? track.name : "Original plan").eyebrow(track.color)
                     Text(item.choice?.title ?? track.openTitle).font(.title2.bold())

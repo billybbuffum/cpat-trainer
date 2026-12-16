@@ -9,7 +9,7 @@ struct FieldGuide: View {
                     Text("8 events · 10:20").font(.title.bold())
                 }
                 Spacer()
-                Sticker(name: "Badge", size: 72)
+                Sticker(image: Artwork.badge, size: 72)
             }
             Text("One continuous clock covers all eight events and the walks between them. Candidates wear a 50 lb vest throughout, plus 25 lb on the stairs. Test loads are for supervised practice.")
             Text("Each event below includes a workout you can find under Swap workout. These exercises build skills for the course.")
