@@ -5,7 +5,9 @@ struct JournalFile {
 
     func load() throws -> Journal {
         do {
-            return try JSONDecoder().decode(Journal.self, from: Data(contentsOf: url))
+            var journal = try JSONDecoder().decode(Journal.self, from: Data(contentsOf: url))
+            journal.prepareProgram()
+            return journal
         } catch CocoaError.fileReadNoSuchFile {
             let journal = Journal()
             try save(journal)

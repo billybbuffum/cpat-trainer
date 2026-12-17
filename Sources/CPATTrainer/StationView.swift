@@ -2,13 +2,16 @@ import SwiftUI
 
 struct StationView: View {
     @EnvironmentObject private var store: StationStore
-    @State private var selected = Day()
+    @State private var pickedDay: Day?
     @State private var editGoals = false
     @State private var draft: Entry?
 
+    private var previewing: Bool { store.today < store.journal.programStart }
+    private var selected: Day { pickedDay ?? max(store.today, store.journal.programStart) }
+
     var body: some View {
         Page {
-            PageHeader(caption: store.today.fullDate, title: "Station 8") {
+            PageHeader(caption: previewing ? "Week one preview" : store.today.fullDate, title: "Station 8") {
                 NavigationLink { Logbook() } label: { RoundIcon(symbol: "clock.arrow.circlepath") }
                     .accessibilityLabel("Logbook")
                 Button { editGoals = true } label: { RoundIcon(symbol: "slider.horizontal.3") }
@@ -16,24 +19,24 @@ struct StationView: View {
             }
             StationScene()
             HStack(spacing: 0) {
-                ForEach(store.today.week) { day in
+                ForEach(selected.week) { day in
                     dayButton(day)
                 }
             }
             VStack(spacing: 10) {
                 HStack {
-                    Text(selected == store.today ? "Today’s lineup" : selected.fullDate)
+                    Text(previewing ? selected.shortDate : selected == store.today ? "Today’s lineup" : selected.fullDate)
                         .font(.title2.bold()).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    if selected <= store.today {
+                    if previewing || selected <= store.today {
                         Menu {
                             ForEach(Track.allCases) { track in
                                 Button {
-                                    draft = Entry(track: track, day: selected, choice: Choice(title: ""))
+                                    draft = Entry(track: track, day: previewing ? store.today : selected, choice: Choice(title: ""))
                                 } label: { Label(track.name, systemImage: track.icon) }
                             }
                         } label: {
-                            Label("Log", systemImage: "plus.circle.fill")
+                            Label(previewing ? "Log today" : "Log", systemImage: "plus.circle.fill")
                                 .font(.headline).foregroundStyle(Color.engine)
                                 .frame(minHeight: 44)
                         }
@@ -48,7 +51,8 @@ struct StationView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .onChange(of: store.today) { _, value in selected = value }
+        .onChange(of: store.today) { _, _ in pickedDay = nil }
+        .onChange(of: store.journal.programStart) { _, _ in pickedDay = nil }
         .sheet(isPresented: $editGoals) { TargetEditor() }
         .sheet(item: $draft) { EntryEditor(entry: $0) }
     }
@@ -57,7 +61,7 @@ struct StationView: View {
         let active = day == selected
         let complete = Track.allCases.contains { !store.journal.logs($0, on: day).isEmpty }
         return Button {
-            selected = day
+            pickedDay = day
         } label: {
             VStack(spacing: 3) {
                 Text(day.weekday).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.6)
@@ -92,7 +96,9 @@ private struct StationScene: View {
         let workoutGoal = store.journal.target(.workout, in: store.today)
         let mealGoal = store.journal.target(.meal, in: store.today)
         let base: String
-        if workoutGoal + mealGoal > 0 && workouts >= workoutGoal && meals >= mealGoal {
+        if store.today < store.journal.programStart {
+            base = "Enjoy your break! We start \(store.journal.programStart.shortDate)."
+        } else if workoutGoal + mealGoal > 0 && workouts >= workoutGoal && meals >= mealGoal {
             base = "Weekly goals met! High five, partner!"
         } else if workouts + meals > 0 {
             base = "Spot saved you a seat on the engine!"
@@ -146,8 +152,10 @@ private struct LineupCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(track.name + status).eyebrow(track.color)
                 Text(title).font(.headline.bold()).fixedSize(horizontal: false, vertical: true)
-                WeekMeter(track: track, count: store.journal.completed(track, in: day),
-                          target: store.journal.target(track, in: day))
+                if min(store.today, day) >= store.journal.programStart {
+                    WeekMeter(track: track, count: store.journal.completed(track, in: day),
+                              target: store.journal.target(track, in: day))
+                }
             }
             Spacer(minLength: 0)
             if logs.isEmpty { Forward() }

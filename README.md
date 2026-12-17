@@ -5,7 +5,8 @@ Station 8 is an iOS 17+ SwiftUI training journal for firefighter candidates. Spo
 ## Planning a week
 
 - **Station** shows the selected day and weekly progress. Use **Log** for anything you did, including a meal or workout that was never scheduled. Tap the clock to edit earlier logs. The sliders open weekly goals and show the installed version and build number.
-- **Workouts** and **Meals** start with three workout days and five meal days per Monday–Sunday week. Set either to 0–7 days. Zero pauses automatic suggestions. The first week starts on the day you open the app. Each day with at least one log counts once per category. All additional entries stay in the journal.
+- **Program start** defaults to Monday, December 21, 2026 for early installs, including existing journals. Later installs start on the day you first open the app. Use the sliders in **Weekly goals** to change the date up to and including day one. Before then, you can preview the first week and use **Log today** without affecting your weekly progress.
+- **Workouts** and **Meals** start with three workout days and five meal days per Monday–Sunday week. Set either to 0–7 days. Zero pauses automatic suggestions. From the start date, each day with at least one log counts once per category. All additional entries stay in the journal.
 - Open any day to swap a suggestion, make your own plan, skip, restore or move it. Moving onto a planned day swaps the two. Checked steps are saved as you go. Logging a substitute preserves the original plan. You can record a partial session, adjust minutes and add details like sets or weights.
 - **Goals** compares practice results with the course clock and stair duration. Push-ups and timed farmer’s holds have editable personal goals. Every check-in supports notes, editing and deletion. After two entries, a chart shows up to twelve recent results.
 

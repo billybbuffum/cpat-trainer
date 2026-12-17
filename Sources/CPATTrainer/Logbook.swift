@@ -37,7 +37,9 @@ struct EntryEditor: View {
                 } header: {
                     Text(entry.track == .workout ? "Your workout" : "Your meal")
                 } footer: {
-                    if let original = store.journal.item(entry.track, on: entry.day).choice {
+                    if entry.day < store.journal.programStart {
+                        Text("This stays in your logbook and won’t count toward week one.")
+                    } else if let original = store.journal.item(entry.track, on: entry.day).choice {
                         Text("On the plan · \(original.title). Your log counts even if you did something different.")
                     } else {
                         Text("This counts toward your weekly goal.")

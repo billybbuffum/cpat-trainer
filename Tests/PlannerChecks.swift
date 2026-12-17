@@ -3,15 +3,77 @@ import Foundation
 // Standalone so the planner can be exercised without a phone or iOS host.
 @main
 struct PlannerChecks {
-    static let monday = Day(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 14))!)
+    static let monday = Day(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 21))!)
 
     static func main() throws {
+        try programStart()
         scheduling()
         moving()
         logging()
         metrics()
         try persistence()
         print("All planner checks passed.")
+    }
+
+    private static func programStart() throws {
+        let vacation = monday.adding(-5)
+        let fresh = Journal(joined: vacation)
+        precondition(fresh.programStart == monday && monday.monday == monday)
+        precondition(Journal(joined: monday.adding(3)).programStart == monday.adding(3))
+        for track in Track.allCases {
+            precondition(vacation.week.allSatisfy { fresh.item(track, on: $0).choice == nil })
+            precondition(fresh.item(track, on: monday).choice == track.ideas[0].choice)
+            precondition(monday.week.filter { fresh.item(track, on: $0).choice != nil }.count == track.defaults)
+            precondition(fresh.item(track, on: monday.adding(7)).choice == track.ideas[track.defaults].choice)
+        }
+
+        // Recreate a build 7 journal with cached weeks, edits and a vacation log.
+        let file = JournalFile(url: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: file.url) }
+        var old = fresh
+        old.setProgramStart(vacation, today: vacation)
+        old.setTarget(4, for: .workout, today: vacation)
+        old.record(Entry(track: .meal, day: vacation, choice: Choice(title: "Tacos")), today: vacation)
+        old.record(ResultEntry(metric: .grip, day: vacation, value: 32), today: vacation)
+        let custom = PlanItem(choice: Choice(title: "Swim"))
+        old.plan(custom, for: .workout, on: monday.adding(6))
+        var checked = old.item(.workout, on: vacation)
+        checked.checked.insert(0)
+        old.plan(checked, for: .workout, on: vacation)
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as! [String: Any]
+        json.removeValue(forKey: "selectedStart")
+        try JSONSerialization.data(withJSONObject: json).write(to: file.url)
+
+        var journal = try file.load()
+        precondition(journal.joined == vacation && journal.programStart == monday)
+        precondition(journal.entries == old.entries && journal.results == old.results)
+        precondition(journal.item(.workout, on: vacation).checked == [0])
+        precondition(journal.item(.workout, on: monday.adding(6)).choice == custom.choice)
+        precondition(journal.target(.workout, in: monday) == 4)
+        for track in Track.allCases {
+            precondition(journal.completed(track, in: vacation) == 0)
+            precondition(vacation.week.filter { $0 > vacation }.allSatisfy { journal.item(track, on: $0).choice == nil })
+            precondition(journal.item(track, on: monday).choice == track.ideas[0].choice)
+        }
+
+        let later = monday.adding(2)
+        journal.setProgramStart(later, today: vacation)
+        journal.setTarget(3, for: .meal, today: vacation)
+        journal.record(Entry(track: .meal, day: monday, choice: Choice(title: "Pasta")), today: monday)
+        try file.save(journal)
+        journal = try file.load()
+        precondition(journal.programStart == later)
+        precondition(journal.completed(.meal, in: later) == 0)
+        precondition(journal.item(.meal, on: monday).choice == nil)
+        precondition(journal.item(.workout, on: monday).choice == nil)
+        precondition(journal.item(.meal, on: later).choice == Idea.meals[0].choice)
+        precondition(later.week.filter { journal.item(.meal, on: $0).choice != nil }.count == 3)
+        journal.setProgramStart(monday, today: monday)
+        precondition(journal.item(.workout, on: monday).choice == Idea.workouts[0].choice)
+        precondition(journal.completed(.meal, in: monday) == 1)
+        journal.setProgramStart(later, today: monday.adding(1))
+        precondition(journal.programStart == monday)
+        print("Passed vacation, first-week rotation, date changes and existing journal migration.")
     }
 
     private static func scheduling() {
@@ -139,7 +201,7 @@ struct PlannerChecks {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = JournalFile(url: folder.appendingPathComponent("test.json"))
         var journal = try file.load()
-        let day = journal.joined
+        let day = journal.programStart
         let next = day.adding(7)
         journal.setTarget(2, for: .meal, today: day)
         journal.gripGoal = 42

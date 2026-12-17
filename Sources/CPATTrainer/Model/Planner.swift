@@ -22,6 +22,8 @@ struct Day: Codable, Hashable, Comparable, Identifiable {
 
     private init(ordinal: Int) { self.ordinal = ordinal }
 
+    static let programLaunch = Day(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21))!)
+
     var date: Date { Self.calendar.date(byAdding: .day, value: ordinal, to: Self.epoch)! }
     var monday: Day { adding(-((ordinal % 7 + 7) % 7)) }
     var week: [Day] { (0..<7).map(monday.adding) }
@@ -90,6 +92,9 @@ private struct Schedule: Codable {
 
 struct Journal: Codable {
     let joined: Day
+    // Journals from before the start picker used the install day as day one.
+    private var selectedStart: Day?
+    var programStart: Day { selectedStart ?? joined }
     private var frequencies: [Frequency] = []
     private var schedules: [Schedule] = []
     private(set) var entries: [Entry] = []
@@ -97,7 +102,27 @@ struct Journal: Codable {
     var pushUpGoal = 10
     var gripGoal = 30
 
-    init(joined: Day = Day()) { self.joined = joined }
+    init(joined: Day = Day()) {
+        self.joined = joined
+        prepareProgram()
+    }
+
+    mutating func prepareProgram() {
+        guard selectedStart == nil else { return }
+        setProgramStart(max(joined, .programLaunch), today: joined)
+    }
+
+    mutating func setProgramStart(_ day: Day, today: Day = Day()) {
+        let previous = programStart
+        guard previous >= today, day >= today else { return }
+        selectedStart = day
+        guard previous != day else { return }
+        // Rebuild saved suggestions with the new week one, keeping intentional changes.
+        for var week in schedules where week.monday >= min(previous, day).monday {
+            fill(&week, from: week.monday)
+            save(week)
+        }
+    }
 
     func target(_ track: Track, in day: Day) -> Int {
         frequencies.last { $0.track == track && $0.monday <= day.monday }?.days ?? track.defaults
@@ -108,7 +133,11 @@ struct Journal: Codable {
     }
 
     func completed(_ track: Track, in day: Day) -> Int {
-        Set(entries.lazy.filter { $0.track == track && $0.day.monday == day.monday }.map(\.day)).count
+        daysLogged(track, monday: day.monday).filter { $0 >= programStart }.count
+    }
+
+    private func daysLogged(_ track: Track, monday: Day) -> Set<Day> {
+        Set(entries.lazy.filter { $0.track == track && $0.day.monday == monday }.map(\.day))
     }
 
     func item(_ track: Track, on day: Day) -> PlanItem {
@@ -120,18 +149,20 @@ struct Journal: Codable {
             return saved
         }
         var schedule = Schedule(track: track, monday: day.monday)
-        fill(&schedule, from: max(joined, day.monday))
+        fill(&schedule, from: day.monday)
         return schedule
     }
 
     // Distribute suggestions across open days. Keep deliberate edits and past plans
     // in place when the weekly frequency changes.
-    private func fill(_ schedule: inout Schedule, from first: Day) {
+    private func fill(_ schedule: inout Schedule, from earliestChange: Day) {
         let track = schedule.track
         let monday = schedule.monday
-        let done = Set(entries.filter { $0.track == track && $0.day.monday == monday }.map(\.day))
+        let first = max(earliestChange, programStart)
+        let logged = daysLogged(track, monday: monday)
+        let done = logged.filter { $0 >= programStart }
         schedule.items = schedule.items.filter { day, item in
-            day < first || item.edited || done.contains(day)
+            day < earliestChange || item.edited || !item.checked.isEmpty || logged.contains(day)
         }
         let kept = schedule.items.filter { day, item in
             day >= first && item.choice != nil && !item.skipped && !done.contains(day)
@@ -140,10 +171,12 @@ struct Journal: Codable {
         let count = min(available.count, target(track, in: monday) - done.count - kept.count)
         guard count > 0 else { return }
         let ideas = track.ideas
-        let week = max(0, (monday.id - joined.monday.id) / 7)
+        let week = max(0, (monday.id - programStart.monday.id) / 7)
         let start = (week * track.defaults) % ideas.count
         let rotation = Array(ideas[start...] + ideas[..<start])
-        let alreadyPlanned = Set(schedule.items.values.compactMap { $0.choice?.ideaID })
+        let alreadyPlanned = Set(schedule.items.compactMap { day, item in
+            day >= programStart ? item.choice?.ideaID : nil
+        })
         let remaining = rotation.filter { !alreadyPlanned.contains($0.id) }
         let pool = remaining + rotation
         for index in 0..<count {

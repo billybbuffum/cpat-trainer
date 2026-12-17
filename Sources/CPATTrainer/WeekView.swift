@@ -7,7 +7,9 @@ struct WeekView: View {
     let track: Track
 
     var body: some View {
-        let monday = store.today.monday.adding(offset * 7)
+        let start = store.journal.programStart
+        let previewing = store.today < start
+        let monday = max(store.today, start).monday.adding(offset * 7)
         let count = store.journal.completed(track, in: monday)
         let target = store.journal.target(track, in: monday)
         Page {
@@ -18,11 +20,22 @@ struct WeekView: View {
             HStack(spacing: 16) {
                 Sticker(image: track.artwork, size: 72)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(target == 0 ? "Suggestions paused" : count >= target ? "Weekly goal met!" : "Weekly goal")
-                        .font(.title3.bold())
-                    WeekMeter(track: track, count: count, target: target)
-                    Text(track == .workout ? "Every workout counts." : "Any meal counts, including your own.")
-                        .font(.subheadline).foregroundStyle(Color.quiet)
+                    if monday < start.monday {
+                        Text("Before the program").font(.title3.bold())
+                        Text("Any logs here stay in your logbook and don’t affect your goals.")
+                            .font(.subheadline).foregroundStyle(Color.quiet)
+                    } else if previewing {
+                        let frequency = target == 1 ? "1 day a week" : "\(target) days a week"
+                        Text(monday == start.monday ? "Week one preview" : "Plan preview").font(.title3.bold())
+                        Text("Starts \(start.shortDate) · " + (target == 0 ? "Suggestions paused" : frequency))
+                            .font(.subheadline).foregroundStyle(Color.quiet)
+                    } else {
+                        Text(target == 0 ? "Suggestions paused" : count >= target ? "Weekly goal met!" : "Weekly goal")
+                            .font(.title3.bold())
+                        WeekMeter(track: track, count: count, target: target)
+                        Text(track == .workout ? "Every workout counts." : "Any meal counts, including your own.")
+                            .font(.subheadline).foregroundStyle(Color.quiet)
+                    }
                 }
             }
             .panel()
@@ -33,7 +46,9 @@ struct WeekView: View {
                 Button { offset = 0 } label: {
                     VStack(spacing: 2) {
                         Text("\(monday.shortDate) – \(monday.adding(6).shortDate)").font(.headline.bold())
-                        Text(offset == 0 ? "This week" : "Back to this week").font(.caption.bold()).foregroundStyle(Color.engine)
+                        Text(previewing ? (offset == 0 ? "First week" : "Back to first week")
+                             : (offset == 0 ? "This week" : "Back to this week"))
+                            .font(.caption.bold()).foregroundStyle(Color.engine)
                     }
                     .frame(minHeight: 44)
                 }
@@ -64,6 +79,8 @@ struct WeekView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: store.journal.programStart) { _, _ in offset = 0 }
+        .onChange(of: store.today) { _, _ in offset = 0 }
         .sheet(isPresented: $editing) { TargetEditor() }
     }
 }
@@ -94,6 +111,8 @@ private struct WeekRow: View {
                         Text("Skipped · Tap to restore")
                     } else if !item.checked.isEmpty {
                         Text(item.inProgress ? "In progress" : "Ready to log")
+                    } else if day < store.journal.programStart {
+                        Text("Before the program")
                     } else if item.choice == nil {
                         Text(day > store.today ? "Add a plan" : "Plan or log your own")
                     } else if day < store.today {
@@ -119,17 +138,25 @@ struct TargetEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var workouts = 3
     @State private var meals = 5
+    @State private var start = Date()
 
     var body: some View {
         NavigationStack {
             Form {
+                if store.today <= store.journal.programStart {
+                    Section {
+                        DatePicker("Program start", selection: $start, in: store.today.date..., displayedComponents: .date)
+                    } footer: {
+                        Text("Workouts and meal plans start together. Earlier logs stay in your logbook and don’t count toward week one.")
+                    }
+                }
                 Section {
                     Stepper("Workout days · \(workouts)", value: $workouts, in: 0...7)
                     Stepper("Meal days · \(meals)", value: $meals, in: 0...7)
                 } header: {
                     Text("Days per week")
                 } footer: {
-                    Text("Starts this week. Each day with a log counts once, even if you change the plan. Set a goal to zero to pause new suggestions. Your edits, past plans and logs stay put.")
+                    Text("Each day with a log counts once, even if you change the plan. Set a goal to zero to pause new suggestions. Your edits, past plans and logs stay put.")
                 }
                 Section("About the station") {
                     Text("Station 8 is named for the eight CPAT events. Your plans and notes are saved locally on this device.")
@@ -142,6 +169,7 @@ struct TargetEditor: View {
             .navigationTitle("Weekly goals")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
+                start = store.journal.programStart.date
                 workouts = store.journal.target(.workout, in: store.today)
                 meals = store.journal.target(.meal, in: store.today)
             }
@@ -150,6 +178,7 @@ struct TargetEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         var journal = store.journal
+                        journal.setProgramStart(Day(start), today: store.today)
                         journal.setTarget(workouts, for: .workout, today: store.today)
                         journal.setTarget(meals, for: .meal, today: store.today)
                         store.journal = journal
